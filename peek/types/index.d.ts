@@ -30,6 +30,8 @@ declare module 'claude-code' {
       // Whether the person zoomed a row's pictures with the button under them, by the row's id.
       zoomed: StateFamily<boolean>
       files: Files
+      // Whether the session runs in a herdr pane.
+      herdr: boolean
     }
   }
 }

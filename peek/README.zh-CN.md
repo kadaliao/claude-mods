@@ -56,11 +56,16 @@ claude plugin install peek@kadaliao
 - iTerm2：要在全屏模式下才能显示图片，输入 `/tui fullscreen`。
 - tmux：按 Claude Code 给出的要求设置（tmux 3.3 及以上，打开 `allow-passthrough` 和 `focus-events`）。
 
+### herdr
+
+herdr（0.9.5）有个问题：窗格里只要显示着一张图，它就几乎不再把新画面送给外层终端，打字、滚动、动画全都卡住，图多大、怎么传都一样。所以在 herdr 里（peek 从 `HERDR_ENV` 看出来），图默认不直接画：那一行下面只写 `[图片 文件名 尺寸]`，全屏模式下点「显示」才画大图，点「隐藏」收起；非全屏时按 ctrl+o 看。图收起后 herdr 就不卡了。想照常画，把选项 `herdr` 设成 `always`。
+
 ## 选项
 
 | 选项 | 取值 | 默认 |
 | --- | --- | --- |
 | `size` | `small`（约 5 行）、`large`（最高 16 行，占满宽度） | `small` |
+| `herdr` | `click`（在 herdr 里点「显示」或按 ctrl+o 才画图）、`always`（照常画） | `click` |
 
 在 `/plugin` 里设置，或者写在 `~/.claude/settings.json` 的 `pluginConfigs.peek` 下。
 

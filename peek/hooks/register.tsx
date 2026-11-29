@@ -38,6 +38,8 @@ const verboseState = atom({ plugin: 'peek', key: 'verbose' } as const, false)
 const zoomState = atom({ plugin: 'peek', key: 'zoomed' } as const, false)
 // Whether the terminal reads a picture from its file.
 const filesState = atom({ plugin: 'peek', key: 'files' } as const, 'unknown' as Files)
+// Whether the session runs in a herdr pane, read from its environment at start.
+const herdrState = atom({ plugin: 'peek', key: 'herdr' } as const, false)
 
 type Terminal = Elements['terminal']
 // `file`: where the picture's bytes are on disk, for the terminal to read.
@@ -226,6 +228,12 @@ function boxOf(room: number, count: number, isBig: boolean, isLarge: boolean, bi
   return isLarge ? { maxCols: room, maxRows: 16 } : { maxCols: Math.min(room, 36), maxRows: 5 }
 }
 
+// What a picture says where it is not drawn: its label and size.
+function altOf(s: Shown): string {
+  const size = s.width > 0 && s.height > 0 ? ` ${s.width}×${s.height}` : ''
+  return `[图片${s.label ? ` ${s.label}` : ''}${size}]`
+}
+
 // One picture in a box of at most `maxCols` × `maxRows` cells.
 function pictureOf(els: Terminal, requestId: string, s: Shown, p: Probe, maxCols: number, maxRows: number): RenderNode {
   const { Text, Image } = els
@@ -240,8 +248,7 @@ function pictureOf(els: Terminal, requestId: string, s: Shown, p: Probe, maxCols
   // A file asks the file probe: a terminal that draws bytes alone draws its alt.
   if (s.file !== undefined) lastFile = { requestId, key, source: d.source }
   else if (p.canDraw === 'unknown') lastShot = { requestId, key, source: d.source }
-  const size = s.width > 0 && s.height > 0 ? ` ${s.width}×${s.height}` : ''
-  return <Image key={key} source={d.source} columns={d.columns} rows={d.rows} alt={`[图片${s.label ? ` ${s.label}` : ''}${size}]`} />
+  return <Image key={key} source={d.source} columns={d.columns} rows={d.rows} alt={altOf(s)} />
 }
 
 // Under the one row the probe drew with, the first time on this terminal: how
@@ -264,11 +271,37 @@ async function sizing(
   $: EngineInterface,
   e: { requestId: string; viewport?: RenderViewport },
   isExpanded: boolean | undefined,
-): Promise<{ isBig: boolean; canZoom: boolean; isZoomed: boolean }> {
-  const isExpandedBig = isExpanded === true && !(await read($, verboseState))
+): Promise<{ isBig: boolean; canZoom: boolean; isZoomed: boolean; isVerbose: boolean }> {
+  const isVerbose = await read($, verboseState)
+  const isExpandedBig = isExpanded === true && !isVerbose
   const canZoom = e.viewport?.isFullscreen === true && !isExpandedBig
   const isZoomed = canZoom && (await read($, memberOf(zoomState, { requestId: e.requestId })))
-  return { isBig: isExpandedBig || isZoomed, canZoom, isZoomed }
+  return { isBig: isExpandedBig || isZoomed, canZoom, isZoomed, isVerbose }
+}
+
+// Whether a row's pictures wait for a click: in herdr, which (0.9.5) stops
+// sending its screen to the terminal while a picture is on it, so nothing on
+// screen moves. Drawn large (显示, or ctrl+o) they show; otherwise a line says
+// what they are.
+async function isHeld($: EngineInterface, isClick: boolean, isBig: boolean): Promise<boolean> {
+  return isClick && !isBig && (await read($, herdrState))
+}
+
+// The line that stands for a row's pictures held back in herdr, and how to see
+// them where no button is drawn.
+function heldOf(els: Terminal, shown: Shown[], indent: number, canZoom: boolean, isVerbose: boolean): RenderNode {
+  const { Box, Text } = els
+  const [only] = shown
+  const what = shown.length === 1 && only !== undefined ? altOf(only) : `[${shown.length} 张图]`
+  const how = canZoom ? '' : isVerbose ? '（在 herdr 里，全屏模式下点「显示」才画）' : '（在 herdr 里，按 ctrl+o 才画）'
+  return (
+    <Box paddingLeft={indent}>
+      <Text dimColor>
+        {what}
+        {how}
+      </Text>
+    </Box>
+  )
 }
 
 // Drawn large, a PNG or JPEG goes to the terminal as a PNG file it reads and
@@ -287,13 +320,15 @@ async function onDisk($: EngineInterface, shown: Shown[], isBig: boolean): Promi
   return drawn
 }
 
-// The button under a row's pictures that draws them large in place, and back.
-function zoomRow($: EngineInterface, els: Terminal, requestId: string, isZoomed: boolean, indent: number): RenderNode {
+// The button under a row's pictures that draws them large in place, and back;
+// where they wait for a click (`isShow`), it shows them and takes them away.
+function zoomRow($: EngineInterface, els: Terminal, requestId: string, isZoomed: boolean, indent: number, isShow: boolean): RenderNode {
   const { Box, Button } = els
   const zoom = memberOf(zoomState, { requestId })
+  const label = isShow ? (isZoomed ? '隐藏' : '显示') : isZoomed ? '缩小' : '放大'
   return (
     <Box paddingLeft={indent}>
-      <Button key="zoom" label={isZoomed ? '缩小' : '放大'} onPress={() => void update($, zoom, z => !z).catch(() => {})} />
+      <Button key="zoom" label={label} onPress={() => void update($, zoom, z => !z).catch(() => {})} />
     </Box>
   )
 }
@@ -309,24 +344,28 @@ async function under(
   indent: number,
   isExpanded: boolean | undefined,
   isLarge: boolean,
+  isClick: boolean,
 ): Promise<RenderElement> {
   const p = await read($, probeState)
   const hint = hintOf(els, e.requestId, p, indent)
   if (p.canDraw === 'no' && hint === false) return row
-  const { isBig, canZoom, isZoomed } = await sizing($, e, isExpanded)
+  const { isBig, canZoom, isZoomed, isVerbose } = await sizing($, e, isExpanded)
+  const held = await isHeld($, isClick, isBig)
+  const isShow = isClick && (await read($, herdrState))
   const room = Math.max(20, (e.viewport?.columns ?? 80) - indent - 1)
   const { maxCols, maxRows } = boxOf(room, shown.length, isBig, isLarge, bigRowsOf(e.viewport))
-  const drawn = await onDisk($, shown, isBig && p.canDraw !== 'no')
+  const drawn = held ? shown : await onDisk($, shown, isBig && p.canDraw !== 'no')
   const { Box } = els
   return (
     <Box flexDirection="column">
       {row}
-      {p.canDraw !== 'no' && (
+      {p.canDraw !== 'no' && held && heldOf(els, shown, indent, canZoom, isVerbose)}
+      {p.canDraw !== 'no' && !held && (
         <Box paddingLeft={indent} flexWrap="wrap" columnGap={1}>
           {drawn.map(s => pictureOf(els, e.requestId, s, p, maxCols, maxRows))}
         </Box>
       )}
-      {p.canDraw !== 'no' && canZoom && zoomRow($, els, e.requestId, isZoomed, indent)}
+      {p.canDraw !== 'no' && canZoom && zoomRow($, els, e.requestId, isZoomed, indent, isShow)}
       {hint}
     </Box>
   )
@@ -334,6 +373,8 @@ async function under(
 
 export const register: Register = (on, options) => {
   const isLarge = options.size === 'large'
+  // In herdr, pictures wait for a click unless the option says always.
+  const isClick = options.herdr !== 'always'
 
   on('prompt.compose', async ($, e, next) => {
     const composed = await next(e)
@@ -353,6 +394,8 @@ export const register: Register = (on, options) => {
     $.clock.after(0, () => void rebuild($).catch(() => {}))
     $.clock.after(0, () => void readVerbose($).catch(() => {}))
     $.clock.after(0, () => void sweepFiles($))
+    const isHerdr = (await $.env.get('HERDR_ENV')) === '1' || (await $.env.get('TERM_PROGRAM')) === 'herdr'
+    await update($, herdrState, () => isHerdr).catch(() => {})
     return next(e)
   })
 
@@ -393,7 +436,7 @@ export const register: Register = (on, options) => {
     if (e.surface !== 'terminal' || e.props.isRunning || e.props.isErrored) return next(e)
     const shown = await shownFor($, e.props.tool_use_id, e.props.tool, e.props.output)
     if (shown.length === 0) return next(e)
-    return under($, e, $.ui.resolve(e), await next(e), shown, INDENT, e.props.isExpanded, isLarge)
+    return under($, e, $.ui.resolve(e), await next(e), shown, INDENT, e.props.isExpanded, isLarge, isClick)
   })
 
   // The pictures pasted into a prompt, under its row.
@@ -401,7 +444,7 @@ export const register: Register = (on, options) => {
     if (e.surface !== 'terminal') return next(e)
     const shown = await pastedFor($, e.requestId, e.props.text)
     if (shown.length === 0) return next(e)
-    return under($, e, $.ui.resolve(e), await next(e), shown, PROMPT_INDENT, e.props.isExpanded, isLarge)
+    return under($, e, $.ui.resolve(e), await next(e), shown, PROMPT_INDENT, e.props.isExpanded, isLarge, isClick)
   })
 
   // Thumbnails under a folded "Read N files" line, for the calls that read pictures.
@@ -418,21 +461,24 @@ export const register: Register = (on, options) => {
     const hint = hintOf(els, e.requestId, p)
     if (p.canDraw === 'no' && hint === false) return next(e)
     const { Box, Text } = els
-    const { isBig, canZoom, isZoomed } = await sizing($, e, false)
+    const { isBig, canZoom, isZoomed, isVerbose } = await sizing($, e, false)
+    const held = await isHeld($, isClick, isBig)
+    const isShow = isClick && (await read($, herdrState))
     const room = Math.max(20, (e.viewport?.columns ?? 80) - INDENT - 1)
     const { maxCols, maxRows } = boxOf(room, shown.length, isBig, isLarge, bigRowsOf(e.viewport))
-    const thumbs = await onDisk($, shown.slice(-GROUP_THUMBS), isBig && p.canDraw !== 'no')
+    const thumbs = held ? [] : await onDisk($, shown.slice(-GROUP_THUMBS), isBig && p.canDraw !== 'no')
     const row = await next(e)
     return (
       <Box flexDirection="column">
         {row}
-        {p.canDraw !== 'no' && (
+        {p.canDraw !== 'no' && held && heldOf(els, shown, INDENT, canZoom, isVerbose)}
+        {p.canDraw !== 'no' && !held && (
           <Box paddingLeft={INDENT} flexWrap="wrap" columnGap={1}>
             {thumbs.map(s => pictureOf(els, e.requestId, s, p, maxCols, maxRows))}
           </Box>
         )}
-        {p.canDraw !== 'no' && canZoom && zoomRow($, els, e.requestId, isZoomed, INDENT)}
-        {p.canDraw !== 'no' && shown.length > thumbs.length && (
+        {p.canDraw !== 'no' && canZoom && zoomRow($, els, e.requestId, isZoomed, INDENT, isShow)}
+        {p.canDraw !== 'no' && !held && shown.length > thumbs.length && (
           <Box paddingLeft={INDENT}>
             <Text dimColor>还有 {shown.length - thumbs.length} 张，ctrl+o 展开查看</Text>
           </Box>

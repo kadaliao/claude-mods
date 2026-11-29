@@ -528,3 +528,68 @@ test('without sips, a zoomed JPEG goes as its pixels', async ($, on) => {
   expect((await ui.find({ type: 'Image' }))?.props.source).toHaveProperty('rgba')
   await ui.unmount()
 })
+
+// --- herdr: pictures wait for a click, since herdr stops updating its screen while one is shown ---
+
+async function inHerdr($: Engine, on: On) {
+  engine(on)
+  mock.env(on, { HERDR_ENV: '1' })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+}
+
+test('in herdr, a picture waits for a click on 显示, and 隐藏 takes it away', async ($, on) => {
+  await inHerdr($, on)
+  await returns($, 'toolu_43', 'Read', { file_path: '/work/wide.png' }, WIDE_PNG, 'image/png')
+  const ui = await $.ui.mount({ ...toolRow('toolu_43', 'Read', { file_path: '/work/wide.png' }), viewport: FULLSCREEN })
+  expect(await ui.find({ type: 'Image' })).toBeUndefined()
+  expect((await ui.find({ type: 'Text', text: /图片/ }))?.text).toBe('[图片 wide.png 600×300]')
+  expect(await zoomLabel(ui)).toBe('显示')
+
+  await ui.press({ key: 'zoom' })
+  expect((await ui.find({ type: 'Image' }))?.props).toMatchObject({ columns: 75, rows: 19 })
+  expect(await zoomLabel(ui)).toBe('隐藏')
+
+  await ui.press({ key: 'zoom' })
+  expect(await ui.find({ type: 'Image' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('in herdr outside fullscreen, the line says ctrl+o draws the picture, and ctrl+o does', async ($, on) => {
+  await inHerdr($, on)
+  await returns($, 'toolu_44', 'Read', { file_path: '/work/wide.png' }, WIDE_PNG, 'image/png')
+  const main = await $.ui.mount(toolRow('toolu_44', 'Read', { file_path: '/work/wide.png' }))
+  expect(await main.find({ type: 'Image' })).toBeUndefined()
+  expect((await main.find({ type: 'Text', text: /图片/ }))?.text).toBe('[图片 wide.png 600×300]（在 herdr 里，按 ctrl+o 才画）')
+  await main.unmount()
+
+  const expanded = await $.ui.mount(toolRow('toolu_44', 'Read', { file_path: '/work/wide.png' }, { isExpanded: true }))
+  expect(await expanded.find({ type: 'Image' })).toBeDefined()
+  await expanded.unmount()
+})
+
+test('in herdr, a folded line of pictures says how many wait', async ($, on) => {
+  await inHerdr($, on)
+  const call = (id: string, path: string) => ({ tool_use_id: id, tool: 'Read', input: { file_path: path }, output: WIDE_OUTPUT, isRunning: false, isErrored: false, isInterrupted: false })
+  const ui = await $.ui.mount({
+    plugin: 'peek',
+    surface: 'terminal',
+    component: 'ToolGroup',
+    requestId: 'group_2',
+    viewport: FULLSCREEN,
+    props: { calls: [call('toolu_45', '/work/g.png'), call('toolu_46', '/work/h.png')], isActive: false, isExpanded: false },
+  })
+  expect(await ui.findAll({ type: 'Image' })).toHaveLength(0)
+  expect((await ui.find({ type: 'Text', text: /张图/ }))?.text).toBe('[2 张图]')
+  await ui.press({ key: 'zoom' })
+  expect(await ui.findAll({ type: 'Image' })).toHaveLength(2)
+  await ui.unmount()
+})
+
+test('with the herdr option at always, pictures draw in herdr as anywhere', { options: { herdr: 'always' } }, async ($, on) => {
+  await inHerdr($, on)
+  await returns($, 'toolu_47', 'Read', { file_path: '/work/wide.png' }, WIDE_PNG, 'image/png')
+  const ui = await $.ui.mount({ ...toolRow('toolu_47', 'Read', { file_path: '/work/wide.png' }), viewport: FULLSCREEN })
+  expect(await ui.find({ type: 'Image' })).toBeDefined()
+  expect(await zoomLabel(ui)).toBe('放大')
+  await ui.unmount()
+})

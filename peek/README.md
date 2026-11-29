@@ -79,13 +79,23 @@ to do there, and not again on that terminal:
 - tmux: what Claude Code says tmux needs (`allow-passthrough` and `focus-events` on, tmux 3.3 or
   later).
 
+### herdr
+
+While a pane shows a picture, herdr (0.9.5) all but stops sending its screen to the terminal it
+runs in: typing, scrolling and animations stall, whatever the picture's size or how it was sent.
+So in herdr (peek reads `HERDR_ENV`) pictures wait for you: under the row a line says
+`[图片 name size]`, and in fullscreen 显示 under it draws the picture large and 隐藏 takes it away;
+outside fullscreen ctrl+o draws it. Once it is gone, herdr runs smoothly again. Set the `herdr`
+option to `always` to draw them as anywhere else.
+
 ## Options
 
 | Option | Values | Default |
 | --- | --- | --- |
 | `size` | `small` (about 5 rows), `large` (up to 16 rows, the full width) | `small` |
+| `herdr` | `click` (in herdr, drawn on a click on 显示 or under ctrl+o), `always` (drawn as anywhere) | `click` |
 
-Set it in `/plugin`, or in `~/.claude/settings.json` under `pluginConfigs.peek`.
+Set them in `/plugin`, or in `~/.claude/settings.json` under `pluginConfigs.peek`.
 
 ## How it works
 
