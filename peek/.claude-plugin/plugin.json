@@ -18,7 +18,7 @@
     "herdr": {
       "type": "string",
       "title": "Pictures in herdr",
-      "description": "click: in herdr a picture is drawn only once you click 显示 under it in fullscreen, or press ctrl+o, since herdr (0.9.5) stops updating its screen while a picture is shown. always: drawn as in any other terminal",
+      "description": "click: in herdr a picture is drawn only once you click 显示 under it in fullscreen, or press ctrl+o, since herdr (0.9.5) lags badly while a picture is on screen. always: drawn as in any other terminal",
       "default": "click",
       "options": ["click", "always"]
     }

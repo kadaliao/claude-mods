@@ -279,10 +279,9 @@ async function sizing(
   return { isBig: isExpandedBig || isZoomed, canZoom, isZoomed, isVerbose }
 }
 
-// Whether a row's pictures wait for a click: in herdr, which (0.9.5) stops
-// sending its screen to the terminal while a picture is on it, so nothing on
-// screen moves. Drawn large (显示, or ctrl+o) they show; otherwise a line says
-// what they are.
+// Whether a row's pictures wait for a click: in herdr, which (0.9.5) lags
+// badly (typing, scrolling, animations) while a picture is on screen. Drawn
+// large (显示, or ctrl+o) they show; otherwise a line says what they are.
 async function isHeld($: EngineInterface, isClick: boolean, isBig: boolean): Promise<boolean> {
   return isClick && !isBig && (await read($, herdrState))
 }

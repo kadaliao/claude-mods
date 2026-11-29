@@ -81,8 +81,8 @@ to do there, and not again on that terminal:
 
 ### herdr
 
-While a pane shows a picture, herdr (0.9.5) all but stops sending its screen to the terminal it
-runs in: typing, scrolling and animations stall, whatever the picture's size or how it was sent.
+While a pane shows a picture, herdr (0.9.5) lags badly: typing, scrolling and animations stutter,
+while the same session run straight in Ghostty stays smooth.
 So in herdr (peek reads `HERDR_ENV`) pictures wait for you: under the row a line says
 `[图片 name size]`, and in fullscreen 显示 under it draws the picture large and 隐藏 takes it away;
 outside fullscreen ctrl+o draws it. Once it is gone, herdr runs smoothly again. Set the `herdr`
