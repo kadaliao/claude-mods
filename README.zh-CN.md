@@ -41,6 +41,8 @@ claude plugin update <mod>@kadaliao
 
 第三方插件市场默认不自动更新。想自动拿到新版本，在 `/plugin` → Marketplaces → kadaliao 里选 **Enable auto-update**。
 
+没开自动更新时，每个 mod 每天最多一次读取 GitHub 上自己的 `plugin.json`，发现新版本就弹一条提示，附上上面的更新命令，每个版本只提示一次。它只提醒，不会替你安装；设了 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 时不检查。
+
 ## 本地开发
 
 ```bash

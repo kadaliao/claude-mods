@@ -6,6 +6,7 @@ import { BASE_SIDE, base64ToBytes, decodePicture, fitBox, isPicturePath, sniff, 
 import type { Rgba } from './image'
 import { fileHref, findHits, linkify, parseHref, resolvePath } from './paths'
 import type { Hit } from './paths'
+import { checkForUpdate } from './update'
 
 // Each file opens in a pane of its own, its id this prefix and a hash of the
 // path; with more than one open the surface draws them as tabs.
@@ -344,6 +345,7 @@ export const register: Register = on => {
     // it draws each as its text then the URL, and a click on the text opens
     // nothing: this has it draw them as links, the text alone.
     if ((await $.env.get('FORCE_HYPERLINK')) === undefined) await $.env.set('FORCE_HYPERLINK', '1')
+    if (e.isInteractive) void checkForUpdate($).catch(() => {})
     return next(e)
   })
 

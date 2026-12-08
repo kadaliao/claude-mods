@@ -7,6 +7,7 @@ import type { Found, ToolUse } from './collect'
 import { canWrite, fileOf, removeFiles, sweepFiles } from './disk'
 import { draw, fit, forget, forgetAll } from './picture'
 import type { Drawn } from './picture'
+import { checkForUpdate } from './update'
 
 // How many pictures' bytes the session keeps; an older row says it let go.
 const KEEP = 100
@@ -395,6 +396,7 @@ export const register: Register = (on, options) => {
     $.clock.after(0, () => void sweepFiles($))
     const isHerdr = (await $.env.get('HERDR_ENV')) === '1' || (await $.env.get('TERM_PROGRAM')) === 'herdr'
     await update($, herdrState, () => isHerdr).catch(() => {})
+    if (e.isInteractive) void checkForUpdate($).catch(() => {})
     return next(e)
   })
 

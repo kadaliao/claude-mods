@@ -38,6 +38,23 @@ claude plugin install open-file@kadaliao
 It needs fullscreen rendering: type `/tui fullscreen` once if you are not on it. The main screen
 reports no clicks to a mod, and opens a pane above the prompt rather than beside the conversation.
 
+### Updating
+
+Auto-update is off for a third-party marketplace until you turn it on: in `/plugin`, open
+Marketplaces, pick kadaliao and choose **Enable auto-update**, and new versions install at start.
+
+Without it, open-file reads its `plugin.json` on GitHub at most once a day, and when a newer
+version is out it says so once per version, with the commands that install it:
+
+```bash
+claude plugin marketplace update kadaliao
+claude plugin update open-file@kadaliao
+```
+
+then `/reload-plugins`. It only tells you; it never installs anything. The check reaches
+raw.githubusercontent.com and sends nothing of yours; with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`
+set it does not run.
+
 ## Use
 
 - **Which paths**: relative to the session's folder, absolute, or starting with `~/`; in plain
@@ -105,7 +122,7 @@ a few command-line tools then print their own links as escape codes in their out
   second), kept no larger than 2048 pixels a side, then shrunk to the pane and turned for each
   drawing. The PNG and JPEG decoders are [peek](../peek/)'s, copied, so each mod installs on its
   own.
-- Nothing leaves your machine and no model is called.
+- No model is called, and nothing leaves your machine except the daily update check (see Updating).
 
 ## Limits
 

@@ -49,6 +49,23 @@ beside it) collapses it.
 
 If you had `tps-meter` installed, it is replaced by this mod: `claude plugin uninstall tps-meter@kadaliao`.
 
+### Updating
+
+Auto-update is off for a third-party marketplace until you turn it on: in `/plugin`, open
+Marketplaces, pick kadaliao and choose **Enable auto-update**, and new versions install at start.
+
+Without it, statusline reads its `plugin.json` on GitHub at most once a day, and when a newer
+version is out it says so once per version, with the commands that install it:
+
+```bash
+claude plugin marketplace update kadaliao
+claude plugin update statusline@kadaliao
+```
+
+then `/reload-plugins`. It only tells you; it never installs anything. The check reaches
+raw.githubusercontent.com and sends nothing of yours; with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`
+set it does not run.
+
 ## How it refreshes
 
 The band redraws after every model request, slash command and turn, and every 10 seconds. Git is

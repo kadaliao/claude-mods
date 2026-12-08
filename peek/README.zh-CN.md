@@ -31,6 +31,19 @@ claude plugin install peek@kadaliao
 
 装好后不用输入任何命令，Claude 读到的下一张图就会出现在那一行下面。
 
+### 更新
+
+第三方插件市场默认不自动更新。建议在 `/plugin` → Marketplaces → kadaliao 里选 **Enable auto-update**，之后新版本会在启动时自动装上。
+
+没开自动更新也没关系：peek 每天最多一次读取 GitHub 上的 `plugin.json`，发现新版本时弹一条提示，每个版本只提示一次，附上更新命令：
+
+```bash
+claude plugin marketplace update kadaliao
+claude plugin update peek@kadaliao
+```
+
+然后运行 `/reload-plugins`。它只提醒，不会替你安装。检查只访问 raw.githubusercontent.com，不发送你的任何内容；设了 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 时不检查。
+
 ## 用法
 
 - **一张图**：在返回它的那一行下面画一张缩略图，大约 5 行高。
@@ -74,7 +87,7 @@ herdr（0.9.5）有个问题：窗格里只要显示着一张图，herdr 里打�
 - 对话的每一行在保存前都会经过 mod。工具结果里的图记在那次工具调用下，粘贴的图记在那条消息下，画那一行时从这里取。恢复会话时从对话记录里重新读出来；粘贴的图靠消息里的 `[Image #1]` 文字找回对应的那一行。
 - mod 没有图片库，所以 peek 自带解码器：PNG（自带解压）和 JPEG（[jpeg-js](https://github.com/jpeg-js/jpeg-js) 的解码器，源自 pdf.js）。比显示框大的图先缩小再交给终端，同一张图同一尺寸只处理一次。
 - 系统提示里加一小段（几十个 token，只在终端会话里加），告诉 Claude 它读过的图会显示出来。这样"给我看张图"就是直接读图，不会再用"预览"打开。
-- 不发送任何数据，也不调用模型。
+- 不调用模型。除了每天一次的更新检查（见“更新”），不发送任何数据。
 
 ## 限制
 

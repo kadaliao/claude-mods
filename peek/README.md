@@ -34,6 +34,23 @@ claude plugin install peek@kadaliao
 
 There is nothing to type after that: the next picture Claude reads shows up under its row.
 
+### Updating
+
+Auto-update is off for a third-party marketplace until you turn it on: in `/plugin`, open
+Marketplaces, pick kadaliao and choose **Enable auto-update**, and new versions install at start.
+
+Without it, peek reads its `plugin.json` on GitHub at most once a day, and when a newer
+version is out it says so once per version, with the commands that install it:
+
+```bash
+claude plugin marketplace update kadaliao
+claude plugin update peek@kadaliao
+```
+
+then `/reload-plugins`. It only tells you; it never installs anything. The check reaches
+raw.githubusercontent.com and sends nothing of yours; with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`
+set it does not run.
+
 ## Use
 
 - **One picture**: a thumbnail about 5 rows tall under the row that returned it.
@@ -109,7 +126,7 @@ Set them in `/plugin`, or in `~/.claude/settings.json` under `pluginConfigs.peek
 - A short section of the system prompt (a few dozen tokens, terminal sessions only) tells Claude
   that the pictures it reads are shown, so "show me a picture" is answered by reading it, not by
   opening it in Preview.
-- Nothing leaves your machine and no model is called.
+- No model is called, and nothing leaves your machine except the daily update check (see Updating).
 
 ## Limits
 

@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { Prefs, Report } from '../types'
+import { checkForUpdate } from './update'
 
 // Sounds for what Claude does, a notification after a long turn, and a tally of
 // the turn's work in the status line under the prompt:
@@ -160,6 +161,7 @@ export const register: Register = (on, options) => {
     const saved = (await $.store.get('prefs')) as Partial<Prefs> | undefined
     if (saved !== undefined) await update($, prefs, p => ({ ...p, ...saved }))
     showSoon($)
+    if (e.isInteractive) void checkForUpdate($).catch(() => {})
     return started
   })
 

@@ -5,6 +5,7 @@ import type { Band, Comment } from '../types'
 import type { Entry, Lang, Line, Moment, Saying, Style } from './lines'
 import { HECKLES, HELLO_HECKLES, HELLO_JIBES, HELLO_SAYINGS, JIBES, SAYINGS, heckleText, jibeOf, langOf, quoteOf, styleOf } from './lines'
 import { CROSS_MS } from './screen'
+import { checkForUpdate } from './update'
 
 // Bullet comments, Bilibili style, flying right to left in a few lanes above the prompt
 // while Claude works:
@@ -470,6 +471,7 @@ export const register: Register = (on, options) => {
     if ((await $.store.get('isOn')) === true) await update($, isOn, () => true)
     // A reload dropped the timer that would have folded the lanes.
     if ((await read($, band)).isShown) scheduleHide($)
+    if (e.isInteractive) void checkForUpdate($).catch(() => {})
     return started
   })
 

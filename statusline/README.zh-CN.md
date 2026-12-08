@@ -44,6 +44,19 @@ claude plugin install statusline@kadaliao
 
 如果之前装了 `tps-meter`，它已被这个 mod 取代：`claude plugin uninstall tps-meter@kadaliao`。
 
+### 更新
+
+第三方插件市场默认不自动更新。建议在 `/plugin` → Marketplaces → kadaliao 里选 **Enable auto-update**，之后新版本会在启动时自动装上。
+
+没开自动更新也没关系：statusline 每天最多一次读取 GitHub 上的 `plugin.json`，发现新版本时弹一条提示，每个版本只提示一次，附上更新命令：
+
+```bash
+claude plugin marketplace update kadaliao
+claude plugin update statusline@kadaliao
+```
+
+然后运行 `/reload-plugins`。它只提醒，不会替你安装。检查只访问 raw.githubusercontent.com，不发送你的任何内容；设了 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 时不检查。
+
 ## 刷新时机
 
 每次模型请求、斜杠命令和回合结束后重绘，另外每 10 秒刷新一次。git 信息用 `git status --porcelain=2 --branch` 读取，时机是会话开始、每次提交输入、`Bash`/`Edit`/`Write`/`NotebookEdit` 工具调用之后、每个回合结束后，以及 10 秒一次的定时刷新。

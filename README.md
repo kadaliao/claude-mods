@@ -46,6 +46,10 @@ then run `/reload-plugins` in an open session, or start a new one.
 Auto-update is off for a third-party marketplace until you turn it on: in `/plugin`, open
 Marketplaces, pick kadaliao and choose **Enable auto-update**.
 
+Without it, each mod reads its `plugin.json` on GitHub at most once a day and, when a newer
+version is out, says so once per version with the commands above. It never installs anything,
+and with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` set it does not check.
+
 ## Local development
 
 ```bash

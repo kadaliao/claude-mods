@@ -33,6 +33,19 @@ claude plugin install open-file@kadaliao
 
 需要全屏渲染：还没开的话输入一次 `/tui fullscreen`。普通模式下点击不会交给 mod，面板也只能开在输入框上方，不在对话旁边。
 
+### 更新
+
+第三方插件市场默认不自动更新。建议在 `/plugin` → Marketplaces → kadaliao 里选 **Enable auto-update**，之后新版本会在启动时自动装上。
+
+没开自动更新也没关系：open-file 每天最多一次读取 GitHub 上的 `plugin.json`，发现新版本时弹一条提示，每个版本只提示一次，附上更新命令：
+
+```bash
+claude plugin marketplace update kadaliao
+claude plugin update open-file@kadaliao
+```
+
+然后运行 `/reload-plugins`。它只提醒，不会替你安装。检查只访问 raw.githubusercontent.com，不发送你的任何内容；设了 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 时不检查。
+
 ## 用法
 
 - **认哪些路径**：相对会话目录的路径、绝对路径、`~/` 开头的路径；写在正文里、反引号里，或者写成 markdown 链接（`[app](src/app.ts#L42)`）都行。路径后面跟行号（`:42`、`:42:7`、`:42-50`、`#L42`）会滚到那一行。和中文连着写也认得出（`看一下src/app.ts文件`）；路径中间有空格或中文也认得出（`/Users/me/Desktop/截图 2026-11-25.png`）：mod 会越过空格和中文往后读，取最长的那个确实存在的文件。
@@ -70,7 +83,7 @@ claude plugin install open-file@kadaliao
 - 回复的每一段在画出来之前先经过 mod。mod 找出像路径的文字，问文件系统它是不是文件，再按 Claude Code 画回复的方式把这一段画出来，其中的文件路径换成 `file:` 链接，点击由 mod 处理。没有文件的段落原样交给 Claude Code。
 - 每个文件一个面板，面板 id 是路径的哈希，所以同一个文件总是同一个标签页。标签页画出时读文件，文件变了再读。
 - 图片每个版本只解码一次（1200 万像素的照片不到半秒），保留的像素不超过每边 2048，每次画的时候再缩到面板大小并旋转。PNG 和 JPEG 解码器是从 [peek](../peek/) 复制过来的，两个 mod 可以各自单独安装。
-- 不联网，也不调用模型。
+- 不调用模型。除了每天一次的更新检查（见“更新”），不联网。
 
 ## 限制
 

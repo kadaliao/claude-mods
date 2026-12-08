@@ -48,6 +48,19 @@ claude plugin install danmaku@kadaliao
 
 装好后输入 `/danmaku` 打开弹幕。
 
+### 更新
+
+第三方插件市场默认不自动更新。建议在 `/plugin` → Marketplaces → kadaliao 里选 **Enable auto-update**，之后新版本会在启动时自动装上。
+
+没开自动更新也没关系：danmaku 每天最多一次读取 GitHub 上的 `plugin.json`，发现新版本时弹一条提示，每个版本只提示一次，附上更新命令：
+
+```bash
+claude plugin marketplace update kadaliao
+claude plugin update danmaku@kadaliao
+```
+
+然后运行 `/reload-plugins`。它只提醒，不会替你安装。检查只访问 raw.githubusercontent.com，不发送你的任何内容；设了 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 时不检查。
+
 ## 用法
 
 | 命令 | 作用 |

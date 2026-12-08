@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, TurnStepInput, TurnUsage } from 'claude-code'
 
 import type { Git, Meter, Speed } from '../types'
+import { checkForUpdate } from './update'
 
 // A two-row status band above the prompt:
 //
@@ -186,6 +187,7 @@ export const register: Register = on => {
       void refreshGit($)
       redraw($)
     })
+    if (e.isInteractive) void checkForUpdate($).catch(() => {})
     return started
   })
 
