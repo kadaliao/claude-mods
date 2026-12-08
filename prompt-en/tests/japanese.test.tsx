@@ -235,7 +235,9 @@ test('a Japanese answer is kept apart, so English finds none of it', async ($, o
 // --- the vocabulary book ---------------------------------------------------------------
 
 test('a phrase of a Japanese translation is kept with its reading', JA, async ($, on) => {
-  const w = world(on)
+  // Seven translations waiting, so this one fills the batch.
+  const waiting = Array.from({ length: 7 }, (_, i) => ({ key: `w${i}`, source: `第 ${i} 条`, target: `${i} 件目`, at: NOW }))
+  const w = world(on, { 'ja:vocab:queue': waiting }, '[8] PHRASE: 以防万一 => 念のため => ねんのため')
   await start($)
   await submit($, ZH)
   await w.clock.settle()

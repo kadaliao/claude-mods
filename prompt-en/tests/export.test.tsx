@@ -16,6 +16,9 @@ const INBOX = `${DOCS}/Inbox`
 const ZH = '帮我把这个函数改成异步的，顺便加上超时'
 const ZH_EN = "Make this function async, and add a timeout while you're at it."
 
+// Seven translations waiting to be picked from, so the next prompt fills the batch.
+const WAITING = Array.from({ length: 7 }, (_, i) => ({ key: `w${i}`, source: `第 ${i} 条等着挑的 prompt`, target: `Waiting prompt ${i}.`, at: NOW }))
+
 function card(over: Partial<VocabCard> & Pick<VocabCard, 'id' | 'kind' | 'cue' | 'answer'>): VocabCard {
   return { addedAt: NOW - 1000, seen: 1, box: 2, due: NOW + 5000, lapses: 1, ...over }
 }
@@ -71,7 +74,7 @@ function world(on: On, opts: { entries?: Record<string, unknown>; hasFolder?: bo
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.panes', () => ({ value: [{ id: 'vocab', title: '生词本', isShown: true, isPlaced: true, isFocused: true }] }))
   on('model.complete', (_, e) => {
-    const text = e.system?.includes('worth learning') ? "PHRASE: 顺便 => while you're at it" : ZH_EN
+    const text = e.system?.includes('worth learning') ? "[8] PHRASE: 顺便 => while you're at it" : ZH_EN
     return { value: { isAnswered: true, text, usage: USAGE } }
   })
   // The deck in the Inbox, read back.
@@ -133,7 +136,7 @@ test('/vocab export writes the book into the app’s iCloud Inbox, moved in whol
 })
 
 test('the same book is not written again; a new card is', async ($, on) => {
-  const w = world(on, { entries: { [`v:${FIX.id}`]: FIX } })
+  const w = world(on, { entries: { [`v:${FIX.id}`]: FIX, 'vocab:queue': WAITING } })
   await start($)
   await vocab($, 'export')
   const first = w.writes.length
@@ -141,7 +144,7 @@ test('the same book is not written again; a new card is', async ($, on) => {
   expect((await vocab($, 'export')).text).toContain('没有变化（1 张）')
   expect(w.writes.length).toBe(first)
 
-  // A prompt files a phrase.
+  // A prompt fills the batch, which files a phrase.
   await $.prompt.submit({ text: ZH, origin: { kind: 'composer' }, wait: false })
   await w.clock.settle()
   expect((await vocab($, 'export')).text).toContain('已导出 2 张')
@@ -176,7 +179,7 @@ test('an empty exportDir exports nothing', { options: { exportDir: '' } }, async
 })
 
 test('the book is exported at the start, and a card filed later within the minute', async ($, on) => {
-  const w = world(on)
+  const w = world(on, { entries: { 'vocab:queue': WAITING } })
   await start($)
   await w.clock.settle()
   expect(w.deck()?.file.cards).toEqual([])

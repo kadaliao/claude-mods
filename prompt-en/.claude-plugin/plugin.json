@@ -1,6 +1,6 @@
 {
   "name": "prompt-en",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "English under each prompt: a translation when you write in another language, corrections or other ways to say it when you write in English, and a vocabulary book to review them, in the terminal or on your phone. Or the same in Japanese",
   "author": { "name": "kadaliao", "url": "https://github.com/kadaliao" },
   "homepage": "https://github.com/kadaliao/claude-mods/tree/main/prompt-en",
@@ -31,7 +31,7 @@
     "collectVocab": {
       "type": "boolean",
       "title": "Vocabulary book",
-      "description": "Keep the corrections and the phrases worth learning for /vocab to review (a translation costs one more small call to pick its phrases)",
+      "description": "Keep the corrections and the phrases worth learning for /vocab to review (every eight translations cost one more small call to pick their phrases)",
       "default": true
     },
     "exportDir": {

@@ -3,7 +3,7 @@ import type { Engine } from 'claude-code/testing'
 import { expect, mock, test } from 'claude-code/testing'
 
 import { keyOf } from '../hooks/prompt'
-import { MAIN, cardId, excerpt, fromReview, parsePair, parsePicks, pick, schedule } from '../hooks/vocab'
+import { MAIN, budgetOf, cardId, excerpt, fromReview, knownIn, parsePair, parsePicks, pick, schedule, withinBudget } from '../hooks/vocab'
 import type { Translation, VocabCard } from '../types'
 
 const USAGE = { input_tokens: 10, output_tokens: 10, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
@@ -21,6 +21,8 @@ function world(on: On, entries?: Record<string, unknown>, phrases = "PHRASE: 顺
   const clock = mock.clock(on, { now: NOW })
   mock.store(on, entries)
   const calls = { translate: 0, review: 0, phrases: 0 }
+  // What each pick call was asked.
+  const picked: string[] = []
   // Each command registered, and whether it runs mid-turn.
   const immediate: Record<string, boolean> = {}
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -42,11 +44,16 @@ function world(on: On, entries?: Record<string, unknown>, phrases = "PHRASE: 顺
   on('model.complete', (_, e) => {
     const kind = e.system?.includes('worth learning') ? 'phrases' : e.system?.includes('coach') ? 'review' : 'translate'
     calls[kind]++
+    if (kind === 'phrases') picked.push(e.prompt)
     const text = kind === 'phrases' ? phrases : kind === 'review' ? FIX : ZH_EN
     return { value: { isAnswered: true, text, usage: USAGE } }
   })
-  return { clock, calls, immediate, focus }
+  return { clock, calls, immediate, focus, picked }
 }
+
+// Translations waiting to be picked from, `n` of them.
+const waiting = (n: number, at = NOW) =>
+  Array.from({ length: n }, (_, i) => ({ key: `w${i}`, source: `第 ${i} 条等着挑的 prompt`, target: `Waiting prompt ${i}.`, at }))
 
 async function start($: Engine) {
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
@@ -126,7 +133,7 @@ test('a review that reads well gives no card; a long one, one per fix', () => {
 const ZH2 = '先别急着提交，等测试跑完再说'
 const ZH2_EN = 'Hold off on committing until the tests finish.'
 
-test('a phrase is kept only where both texts hold it', () => {
+test('a phrase is kept only where both texts hold it, and is not a whole sentence', () => {
   const reply = [
     "PHRASE: 顺便 => while you're at it",
     'PHRASE: 不在原文里 => add a timeout',
@@ -140,6 +147,10 @@ test('a phrase is kept only where both texts hold it', () => {
     { source: '有点过度设计了', target: 'It is a bit over-engineered.' },
   ])
   expect(hyphened[0]?.[0]?.answer).toBe('over-engineered')
+  const sentence = parsePicks('PHRASE: 我追求最好最真实的效果 => I am aiming for the best and most realistic result', [
+    { source: '我追求最好最真实的效果', target: 'I am aiming for the best and most realistic result.' },
+  ])
+  expect(sentence).toEqual([[]])
 })
 
 // A prompt whose phrase is in its last sentence, past the first 200 characters.
@@ -209,6 +220,8 @@ test('a pattern is a sentence of both texts whose frame is its own words', () =>
     '[1] PATTERN: 先别急着提交，等测试跑完再说 => Hold off on committing until the tests finish. => Hold off on committing',
     // A sentence of neither text.
     '[1] PATTERN: 等一下 => Hold off on committing until the tests finish. => Hold off on ___ until ___',
+    // Two words of its own: too few to be a frame.
+    '[1] PATTERN: 先别急着提交，等测试跑完再说 => Hold off on committing until the tests finish. => Hold off ___',
   ].join('\n')
   expect(parsePicks(bad, [{ source: ZH2, target: ZH2_EN }])).toEqual([[]])
 })
@@ -261,13 +274,65 @@ test('a corrected English prompt goes into the book, and /vocab reviews it', asy
   expect((await vocab($)).text).toContain('1 张待复习')
 })
 
-test('a Chinese prompt gives the phrase its English uses', async ($, on) => {
-  const w = world(on)
+test('translations wait, and every eighth sends the batch to be picked from in one call', async ($, on) => {
+  const w = world(on, { 'vocab:queue': waiting(6) }, "[7] PHRASE: 顺便 => while you're at it")
   await start($)
   await submit($, ZH)
   await w.clock.settle()
-  expect(w.calls).toEqual({ translate: 1, review: 0, phrases: 1 })
+  expect(w.calls).toEqual({ translate: 1, review: 0, phrases: 0 })
+  expect((await vocab($, 'list')).text).toContain('生词本还是空的')
+
+  await submit($, ZH2)
+  await w.clock.settle()
+  expect(w.calls).toEqual({ translate: 2, review: 0, phrases: 1 })
+  expect(w.picked[0]?.match(/<message n=/g)).toHaveLength(8)
+  expect(w.picked[0]).toContain('Pick at most 3 PHRASE and 1 PATTERN in all.')
   expect((await vocab($, 'list')).text).toContain("顺便 → while you're at it")
+})
+
+test('a queue left waiting a day is picked from when a session starts', async ($, on) => {
+  const w = world(on, { 'vocab:queue': waiting(2) }, 'PHRASE: 等着挑 => Waiting prompt')
+  await start($)
+  await w.clock.settle()
+  expect(w.calls.phrases).toBe(0)
+  await w.clock.advance(DAY)
+  await start($)
+  await w.clock.settle()
+  expect(w.calls.phrases).toBe(1)
+  expect(w.picked[0]).toContain('Pick at most 1 PHRASE and 1 PATTERN in all.')
+})
+
+test('the model is told what the book holds already, and the same words are one card', async ($, on) => {
+  const id = cardId('phrase', '顺便', 'by the way')
+  const w = world(on, {
+    [`v:${id}`]: card({ id, kind: 'phrase', cue: '顺便', answer: 'by the way' }),
+    'vocab:queue': waiting(7),
+  }, "[8] PHRASE: 顺便 => while you're at it")
+  await start($)
+  await submit($, ZH)
+  await w.clock.settle()
+  expect(w.picked[0]).toContain("holds these already:\n- 顺便 => by the way")
+  const listed = (await vocab($, 'list')).text
+  expect(listed).toContain('生词本共 1 条')
+  expect(listed).toContain('顺便 → by the way ×2')
+})
+
+test('a batch keeps no more than its budget, the first of each kind', () => {
+  expect(budgetOf(8)).toEqual({ phrase: 3, pattern: 1 })
+  const phrase = (answer: string) => ({ kind: 'phrase' as const, cue: answer, answer })
+  const pattern = { kind: 'pattern' as const, cue: 'x', answer: 'y', pattern: 'a ___ b c' }
+  const kept = withinBudget([phrase('a'), pattern, phrase('b'), phrase('c'), { ...pattern }, phrase('d')], 8)
+  expect(kept.map(f => f.answer)).toEqual(['a', 'y', 'b', 'c'])
+
+  const deck = [
+    card({ id: 'p', kind: 'phrase', cue: '顺便', answer: "while you're at it" }),
+    card({ id: 't', kind: 'pattern', cue: ZH2, answer: ZH2_EN, pattern: 'Hold off on ___ until ___' }),
+    card({ id: 'f' }),
+  ]
+  expect(knownIn(deck, [{ source: ZH, target: ZH_EN }])).toEqual(["顺便 => while you're at it"])
+  expect(knownIn(deck, [{ source: '等部署完再合并', target: 'Hold off on merging until the deploy is done.' }])).toEqual([
+    'Hold off on ___ until ___',
+  ])
 })
 
 test('a forgotten card comes round again in the same sitting', async ($, on) => {
@@ -454,14 +519,15 @@ test('a phrase card marks its words in the sentence, and its English in the exam
   await ui.unmount()
 })
 
-test('a prompt filed as it was typed is not filed again by an import', async ($, on) => {
+test('a prompt waiting in the queue is not picked from again by an import', async ($, on) => {
   const w = past(on, false)
   await start($)
   await submit($, ZH)
   await w.clock.settle()
-  expect(w.calls).toEqual({ translate: 1, review: 0, phrases: 1 })
+  expect(w.calls).toEqual({ translate: 1, review: 0, phrases: 0 })
   await vocab($, 'import')
   await w.clock.settle()
-  // ZH was filed live; ZH2 and the review are new.
+  // ZH waits for its batch; ZH2 and the review are new.
+  expect(w.calls.phrases).toBe(1)
   expect(w.toasts.at(-1)).toContain('看了 2 条以前的 prompt')
 })

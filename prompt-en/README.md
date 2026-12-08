@@ -95,7 +95,8 @@ What the English under your prompts teaches is kept in a vocabulary book:
 - **a correction or polish of your English** gives a card of your words and the better ones:
   `add timeout → add a timeout (article)`. Making the same mistake again sends the card back to
   the start.
-- **a translation** gives up to two expressions in it worth learning, picked by a small model:
+- **translations** wait until there are eight, then go to a small model in one call, which picks
+  the expressions in them worth learning:
   `顺便 → while you're at it`, `兜底 → fall back to`, `过度设计 → over-engineered`; and at most
   one sentence whose frame you can reuse, a whole sentence to say in English:
   `先别急着提交，等测试跑完再说 → Hold off on committing until the tests finish.`, its frame
@@ -103,6 +104,14 @@ What the English under your prompts teaches is kept in a vocabulary book:
   and code are skipped, and a pick is kept only when its words are in your prompt and in the
   English, so nothing made up gets in. Its two sides say the same, no more and no less:
   `制定完善的开发计划 → draw up a solid development plan`, never `制定` alone.
+
+A book only grows, so the picking looks ahead: eight translations give at most three phrases and
+one pattern, the best of them, and most prompts give nothing. The model is told which cards of the
+book those translations say again, so it does not file them twice in other words; a phrase of the
+same Chinese words as one in the book is that card seen again. A "phrase" of more than six words
+is a sentence, and a frame of fewer than three words of its own (`just ___ already`) too thin, so
+neither is kept. Translations that have not made eight in a day are picked from at the start of
+the next session.
 
 `/vocab import` fills the book from the prompts you typed before it: the corrections prompt-en
 kept as they stand, and the translations matched to your words in Claude Code's prompt history
@@ -216,8 +225,9 @@ wrote it.
 - One model request per prompt it reads, billed like any other (Haiku, low effort). The same
   prompt text is read once: the answer is kept in the plugin store (the latest 300), so a
   resumed session shows it again and a repeated `继续` costs nothing.
-- With the vocabulary book on, a translation costs a second small request, to pick its phrases
-  and pattern (skipped for a prompt of a few characters). A review costs nothing more.
+- With the vocabulary book on, every eight translations cost one more small request, to pick
+  their phrases and patterns (a prompt of a few characters is skipped), with each prompt and its
+  translation cut to 1,500 characters. A review costs nothing more.
 - `/vocab import` finds a translation's prompt only in the prompt history, so a prompt that held
   a paste (shown there as `[Pasted text #1]`) or that is older than the 300 answers the store
   keeps is left out.

@@ -8,7 +8,7 @@ import { WIDE, keyOf, modeOf, ownWords, prepare, storeKey, withLabels } from './
 import type { Material, Mode, Prepared } from './prompt'
 import { DEFAULT_EXPORT_DIR, exportSoon, exportState } from './export'
 import { checkForUpdate } from './update'
-import { collect, parsePair, registerVocab, splitNote, startVocab } from './vocab'
+import { collect, flushStale, parsePair, registerVocab, splitNote, startVocab } from './vocab'
 
 // A line of English under each prompt in the transcript, or of Japanese where that
 // is the language chosen (lang.ts): a prompt in Chinese or English gets its Japanese,
@@ -391,6 +391,14 @@ export const register: Register = (on, options) => {
     if (typeof saved === 'boolean') await update($, isOn, () => saved)
     await startVocab($, lang)
     exportSoon($, exporting)
+    // Translations that have waited a day for a full batch are picked from now.
+    if (isCollecting) {
+      void flushStale($, model, lang)
+        .then(filed => {
+          if (filed > 0) exportSoon($, exporting)
+        })
+        .catch(() => {})
+    }
     if (e.isInteractive) void checkForUpdate($).catch(() => {})
     return started
   })
