@@ -1,0 +1,10 @@
+{
+  "gpt-6.3-astra": {
+    "input": 8, "cached_input": 0.4, "cache_write": 10, "output": 40,
+    "long": {"above": 272000, "input": 16, "cached_input": 0.8, "cache_write": 20, "output": 60}
+  },
+  "gpt-6.2-sol": {
+    "input": 4, "cached_input": 0.2, "cache_write": 5, "output": 24,
+    "long": {"above": 272000, "input": 8, "cached_input": 0.4, "cache_write": 10, "output": 36}
+  }
+}

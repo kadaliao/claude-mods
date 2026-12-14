@@ -2,6 +2,37 @@
 
 English | [简体中文](README.zh-CN.md)
 
+## Codex CLI
+
+The terminal footer uses Codex’s experimental custom status line interface (tested with CLI 0.177.4) and Python 3.9+. Run once from the repository root and keep the checkout in place.
+
+```bash
+codex mcp add mods-statusline -- python3 -u "$PWD/statusline/codex/provider.py"
+codex features enable tui_extensions_statusline
+```
+
+Restart Codex CLI and open `/statusline` → **Choose a status line provider** → **Statusline · Model, Git and usage**. If unavailable, check **Custom status line** in `/experimental`.
+
+The first row shows model, effort, folder, Git and context. The second shows thread input/output tokens, cache hit rate, estimated cost (or credits) and run state. The provider reads the current thread’s local rollout incrementally under `$CODEX_HOME/sessions` (default `~/.codex/sessions`). Git results are cached for up to ten seconds. Large logs load in chunks of at most 2 MiB per refresh. Log metrics show `—` until caught up. Individual records larger than 2 MiB are skipped.
+
+- `TTFT` is the last completed turn’s time to first token.
+- `~tok/s` divides turn output by elapsed time after TTFT, excluding recorded tool waits. Overlapping waits count once. `avg` uses total output and adjusted time across timed turns. Missing tool timings and subsequent request delays make both estimates.
+- Codex’s USD total takes precedence. When usage totals match, `~$` estimates equivalent API cost per request. `(partial)` includes only priced requests. If none can be priced, the footer shows `$—`. Estimates assume 30-minute cache writes and exclude Fast surcharges, tool fees and discounts. Actual charges may differ.
+
+### Custom pricing
+
+[Bundled rates](codex/prices.json) use standard [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) and [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) pricing. Add or replace entire model entries by ID in `$CODEX_HOME/statusline-prices.json` (default `~/.codex/statusline-prices.json`). Example rates below are USD per million tokens. Restart Codex CLI after editing.
+
+```json
+{
+  "my-model": {"input": 2, "cached_input": 0.2, "cache_write": 2.5, "output": 10}
+}
+```
+
+To uninstall, switch back to the built-in footer in `/statusline` and run `codex mcp remove mods-statusline`. Run tests with `python3 statusline/tests/test_codex.py`.
+
+## Claude Code
+
 A two-row, colored status band above the prompt, drawn by the mod itself: no status line command,
 no script, no settings to edit.
 
@@ -29,7 +60,7 @@ Claude Code's own status line input carries no timing of the model's stream, so 
 request that generates fewer than 50 tokens or streams for less than 250 ms (a lone tool call)
 arrives in one burst, so it leaves the shown tok/s alone; it still counts toward the average.
 
-## Install
+### Install
 
 At the prompt of a terminal session:
 
@@ -66,13 +97,13 @@ then `/reload-plugins`. It only tells you; it never installs anything. The check
 raw.githubusercontent.com and sends nothing of yours; with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`
 set it does not run.
 
-## How it refreshes
+### How it refreshes
 
 The band redraws after every model request, slash command and turn, and every 10 seconds. Git is
 read with `git status --porcelain=2 --branch` on session start, on each prompt, after `Bash`,
 `Edit`, `Write` and `NotebookEdit` tool calls, after each turn, and on the 10-second tick.
 
-## Limits
+### Limits
 
 - Token totals count model requests made through the conversation loop (main and subagents).
   Requests made outside it (compaction, title generation, other plugins' `$.model.complete`) are in
@@ -84,7 +115,7 @@ read with `git status --porcelain=2 --branch` on session start, on each prompt, 
 - Mods (function hooks) are an early-access API of Claude Code and may change between releases.
   Built and tested on Claude Code 2.1.304.
 
-## Development
+### Development
 
 ```bash
 claude --plugin-dir ~/workspace/claude-mods/statusline   # a session with the working copy loaded
