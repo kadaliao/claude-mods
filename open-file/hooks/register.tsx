@@ -4,6 +4,7 @@ import type { EngineInterface, ImageSource, Register, RenderElement, RenderInput
 import type { View } from '../types'
 import { BASE_SIDE, base64ToBytes, decodePicture, fitBox, isPicturePath, sniff, sourceOf } from './image'
 import type { Rgba } from './image'
+import { learnFromCall, loadHosts, relinkRefs, scanNearby } from './hosts'
 import { fileHref, findHits, linkify, parseHref, resolvePath } from './paths'
 import type { Hit } from './paths'
 import { checkForUpdate } from './update'
@@ -345,16 +346,26 @@ export const register: Register = on => {
     // it draws each as its text then the URL, and a click on the text opens
     // nothing: this has it draw them as links, the text alone.
     if ((await $.env.get('FORCE_HYPERLINK')) === undefined) await $.env.set('FORCE_HYPERLINK', '1')
-    if (e.isInteractive) void checkForUpdate($).catch(() => {})
+    if (e.isInteractive) {
+      void checkForUpdate($).catch(() => {})
+      // Before the transcript a resume draws, which the main screen draws once.
+      await loadHosts($).catch(() => {})
+      void scanNearby($).catch(() => {})
+    }
     return next(e)
   })
 
-  // A reply's text: the paths in it that are files become links the pane
-  // answers. Only where a plain click reaches the mod: the fullscreen terminal.
+  // A reply's text: each `owner/repo#123` whose repository's host is known
+  // links there, in place of the session's remote's host Claude Code takes.
+  // Then the paths in it that are files become links the pane answers, only
+  // where a plain click reaches the mod: the fullscreen terminal.
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
-    if (e.surface !== 'terminal' || e.viewport?.isFullscreen !== true || e.props.isSummary === true) return next(e)
-    const hits = findHits(e.props.text)
-    if (hits.length === 0) return next(e)
+    if (e.surface !== 'terminal') return next(e)
+    const text = await relinkRefs($, e.props.text).catch(() => e.props.text)
+    const relinked = text === e.props.text ? e : { ...e, props: { ...e.props, text } }
+    if (e.viewport?.isFullscreen !== true || e.props.isSummary === true) return next(relinked)
+    const hits = findHits(text)
+    if (hits.length === 0) return next(relinked)
     const cwd = await $.session.cwd()
     const homeDir = await homeOf($)
     // Each hit as the longest of its readings that is a file, if any is.
@@ -369,9 +380,9 @@ export const register: Register = on => {
         }
       }),
     )
-    if (hrefs.size === 0) return next(e)
+    if (hrefs.size === 0) return next(relinked)
     const found = [...hrefs.keys()].sort((a, b) => a.from - b.from)
-    const linked = linkify(e.props.text, found, hit => hrefs.get(hit))
+    const linked = linkify(text, found, hit => hrefs.get(hit))
     // A surface may hand a press back with the target decoded: both answer.
     const pressable = [...new Set(linked.hrefs.flatMap(href => [href, decodeURI(href)]))].slice(0, 256)
     const { Box, Text, Markdown } = $.ui.resolve(e)
@@ -442,9 +453,14 @@ export const register: Register = on => {
     )
   })
 
-  // Claude edited a file a tab shows: draw it again.
+  // Claude edited a file a tab shows: draw it again. Any call: the
+  // repositories it names or works in, and their hosts.
   on('tool.call', async ($, e, next) => {
     const ran = await next(e)
+    // Nothing past `next` may throw: the catch below would run the tool again.
+    const cwd = await $.session.cwd().catch(() => '')
+    const output = typeof ran.text === 'string' ? ran.text : ''
+    if (cwd !== '') void learnFromCall($, e as unknown as Record<string, unknown>, output, cwd).catch(() => undefined)
     if (!EDITS.has(String(e.tool))) return ran
     const input = e as unknown as { file_path?: unknown; notebook_path?: unknown }
     const written = typeof input.file_path === 'string' ? input.file_path : input.notebook_path

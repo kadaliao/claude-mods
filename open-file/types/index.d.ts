@@ -9,6 +9,9 @@ declare module 'claude-code' {
     'open-file': {
       // What each tab shows, by its pane id.
       tab: StateFamily<Shaped<View>>
+      // Where each repository the session met is served from: its host, by
+      // `owner/repo` lower-cased, the newest last.
+      hosts: Shaped<Record<string, string>>
     }
   }
 }

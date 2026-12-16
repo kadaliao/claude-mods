@@ -6,7 +6,8 @@ Click a file path in Claude's replies to open the file beside the conversation. 
 writes (`src/app.ts:42`, `README.md`, `~/notes/todo.txt`, an absolute path) become links; a click
 opens the file in a pane on the right, highlighted, with line numbers, scrolled to the line the
 path names. A picture opens as large as the pane holds it, with buttons to turn it. Each file gets a
-tab of its own.
+tab of its own. And an issue or pull request Claude names as `owner/repo#123` links to the host the
+repository is on, a GitHub Enterprise one too, not always to github.com.
 
 ```
 ⏺ Fixed it in src/app.ts:42 and         │ register.tsx   app.ts                        ✕
@@ -37,6 +38,7 @@ claude plugin install open-file@kadaliao
 
 It needs fullscreen rendering: type `/tui fullscreen` once if you are not on it. The main screen
 reports no clicks to a mod, and opens a pane above the prompt rather than beside the conversation.
+The links of `owner/repo#123` are fixed on either screen.
 
 ### Updating
 
@@ -101,6 +103,36 @@ in place of its bytes:
 - The terminal must draw pictures: kitty, Ghostty, or iTerm2 3.5 and later, as for
   [peek](../peek/). Elsewhere the tab shows the picture's name and size in its place.
 
+## Issue and pull request links
+
+When Claude writes `owner/repo#123`, Claude Code links it to the host of the session's own git
+remote, whatever repository it names, and to github.com when the session's folder is no
+repository. So in a folder of notes beside your company's checkouts, `frodo/frodo#16046` opens
+`https://github.com/frodo/frodo/issues/16046`. The mod draws each such reference whose repository it
+knows as a link to that repository's host instead:
+
+```
+⏺ Pushed a fix to frodo/frodo#16046.    →  https://github.example.com/frodo/frodo/issues/16046
+```
+
+- **Where it learns a repository's host**: the git remotes of the session's folder, of the folders
+  in it and beside it (each `.git/config` read, no command run; a worktree's from its main
+  repository), and of each folder a tool call works in: a file Claude reads or edits, a `cd` or
+  `git -C` in a command. Also from what a tool call writes or prints: a pull request's or issue's
+  address (`https://github.example.com/frodo/frodo/pull/16046`), a git remote, gh's
+  `-R HOST/OWNER/REPO`. The session's own repository wins over the folders beside it, and what a
+  later call shows wins over what an earlier one did.
+- **Kept**: the 500 repositories seen last are kept in the mod's store, so a reference links right
+  at once in the next session and in a resumed one.
+- **A repository it has not met** is left as Claude Code links it. So is a bare `#123`, a
+  reference in code, and every reference where Claude Code links none (a nested GitLab path, a
+  Bitbucket, Codeberg or Gitea host, a reply past 1,000 lines). A link goes where Claude Code's would
+  on that host: `/issues/123`, which GitHub sends on to the pull request when it is one, and
+  `/-/issues/123` on gitlab.com.
+- A reply drawn before the mod learned its repository is drawn again once it has, in fullscreen.
+  The main screen draws a reply once, so there it stays as first drawn.
+- With `FORCE_HYPERLINK=0` Claude Code links no reference, and the mod leaves them too.
+
 ## Terminals
 
 The links are the terminal's own hyperlinks. Where Claude Code does not know the terminal draws
@@ -122,6 +154,9 @@ a few command-line tools then print their own links as escape codes in their out
   second), kept no larger than 2048 pixels a side, then shrunk to the pane and turned for each
   drawing. The PNG and JPEG decoders are [peek](../peek/)'s, copied, so each mod installs on its
   own.
+- A reply's `owner/repo#123` whose repository's host is known is written as a markdown link to it
+  before Claude Code draws the block, which keeps the link as written. Folders are listed only below
+  your home folder, never the home folder itself.
 - No model is called, and nothing leaves your machine except the daily update check (see Updating).
 
 ## Limits
@@ -139,7 +174,7 @@ a few command-line tools then print their own links as escape codes in their out
 - A large file shows about 90,000 characters of lines around the line clicked, and a file over 2 MB
   is read from its start only. A binary file shows a line saying so.
 - Drawn on the terminal only. Mods (function hooks) are an early-access API of Claude Code and may
-  change between releases. Built and tested on Claude Code 2.1.332.
+  change between releases. Built and tested on Claude Code 2.1.332; the issue links on 2.1.348.
 
 ## Development
 

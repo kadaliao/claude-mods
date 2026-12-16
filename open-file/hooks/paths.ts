@@ -26,7 +26,7 @@ const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/
 const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})\s*$/
 // What a line holds that is not prose: an inline code span, a link or image,
 // a reference link, an autolink or tag, a URL.
-const SPECIAL = /(`+)([^`]+?)\1(?!`)|(!?)\[([^\]]*)\]\(([^)\s]*)\)|!?\[[^\]]*\]\[[^\]]*\]|<[^>\s]+>|[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s<>`]*/g
+export const SPECIAL = /(`+)([^`]+?)\1(?!`)|(!?)\[([^\]]*)\]\(([^)\s]*)\)|!?\[[^\]]*\]\[[^\]]*\]|<[^>\s]+>|[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s<>`]*/g
 // The characters a path in prose is made of: no space, no CJK, so a path glued
 // to Chinese text still stands alone.
 const PATH_RUN = /[A-Za-z0-9_\-.~/@+]+/g
@@ -58,10 +58,8 @@ function lineOf(a: string | undefined, b: string | undefined): number | undefine
   return Number.isFinite(n) && n > 0 ? n : undefined
 }
 
-// The places in `text` that may name a file, in order; none inside a fenced
-// code block, a URL, or a link to a URL.
-export function findHits(text: string): Hit[] {
-  const hits: Hit[] = []
+// The lines of `text` outside fenced code blocks, each with where it starts.
+export function* unfencedLines(text: string): Generator<{ line: string; at: number }> {
   let offset = 0
   let fence: { ch: string; len: number } | undefined
   for (const line of text.split('\n')) {
@@ -77,6 +75,15 @@ export function findHits(text: string): Hit[] {
       fence = { ch: open.charAt(0), len: open.length }
       continue
     }
+    yield { line, at }
+  }
+}
+
+// The places in `text` that may name a file, in order; none inside a fenced
+// code block, a URL, or a link to a URL.
+export function findHits(text: string): Hit[] {
+  const hits: Hit[] = []
+  for (const { line, at } of unfencedLines(text)) {
     scanLine(line, at, hits)
     if (hits.length >= MOST_HITS) break
   }
@@ -196,7 +203,7 @@ export function parseHref(href: string): { path: string; line?: number } | undef
 }
 
 // Escapes what markdown would read as emphasis in a path drawn as link text.
-function escapeLabel(s: string): string {
+export function escapeLabel(s: string): string {
   return s.replace(/([_*~\\[\]])/g, '\\$1')
 }
 
