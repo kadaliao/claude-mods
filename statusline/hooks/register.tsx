@@ -236,8 +236,17 @@ export const register: Register = on => {
     return result
   })
 
+  // The two rows go last, next to the prompt, whatever order the mods load in: what
+  // comes and goes above them (danmaku's lanes, say) does not move them. Claude Code
+  // stacks one row a mod here; an older one never asks, and `below` holds the others'.
+  on('ui.render', { component: 'AbovePromptList' }, ($, e, next) => {
+    const isOwn = (r: { plugin: string }) => r.plugin === $.plugin.name
+    const rows = [...e.props.rows.filter(r => !isOwn(r)), ...e.props.rows.filter(isOwn)]
+    return next({ ...e, props: { ...e.props, rows } })
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    // What the mods beneath draw (danmaku's lanes, say) stays, above the two rows.
+    // On an older Claude Code, what the mods beneath draw: it stays, above the two rows.
     const below = await next(e)
     if (e.props.hasSurvey) return below
     const { Box, Text } = $.ui.resolve(e)

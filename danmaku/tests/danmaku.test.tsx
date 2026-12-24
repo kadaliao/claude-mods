@@ -261,10 +261,28 @@ test('the lanes sit above what else the band holds', async ($, on) => {
   world(on)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  // One row a mod: danmaku's, which holds the lanes, then the other one's.
   expect(await ui.drawn()).toMatchObject({
     type: 'Box',
-    children: [{ type: 'Client', props: { key: 'lanes', height: 3 } }, { type: 'Text' }],
+    children: [
+      { type: 'Box', children: [{ type: 'Client', props: { key: 'lanes', height: 3 } }, {}], part: { plugin: 'danmaku' } },
+      { type: 'Text', part: { plugin: 'test' } },
+    ],
   })
+  await ui.unmount()
+})
+
+test('the lanes go first where another mod loads before danmaku', async ($, on) => {
+  const orders: string[][] = []
+  on('ui.render', { component: 'AbovePromptList' }, ($, e) => {
+    orders.push(e.props.rows.map(r => r.plugin))
+    const { Text } = $.ui.resolve(e)
+    return <Text>stacked</Text>
+  })
+  const row = (plugin: string) => ({ plugin, tree: { type: 'Text', props: {}, children: [plugin] } })
+  const rows = [row('statusline'), row('danmaku'), row('other')]
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal', component: 'AbovePromptList', props: { ...BAND.props, rows } } as never)
+  expect(orders.at(-1)).toEqual(['danmaku', 'statusline', 'other'])
   await ui.unmount()
 })
 

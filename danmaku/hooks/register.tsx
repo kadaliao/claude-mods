@@ -538,7 +538,14 @@ export const register: Register = (on, options) => {
   })
 
   // The lanes go above whatever else the band holds (another mod's status line), which
-  // keeps the row next to the prompt.
+  // keeps the row next to the prompt, whatever order the mods load in. Claude Code
+  // stacks one row a mod here; an older one never asks, and `below` holds the others'.
+  on('ui.render', { component: 'AbovePromptList' }, ($, e, next) => {
+    const isOwn = (r: { plugin: string }) => r.plugin === $.plugin.name
+    const rows = [...e.props.rows.filter(isOwn), ...e.props.rows.filter(r => !isOwn(r))]
+    return next({ ...e, props: { ...e.props, rows } })
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const below = await next(e)
     isDrawn = true
