@@ -48,8 +48,10 @@ export function versionOf(text: unknown): string | undefined {
   }
 }
 
-export const updateText = (name: string, latest: string, current: string) =>
-  `${name} 有新版本 ${latest}（当前 ${current}）。更新：! claude plugin marketplace update ${MARKETPLACE} && claude plugin update ${name}@${MARKETPLACE}，然后 /reload-plugins`
+// A toast shows three lines of some 38 columns: longer, and the commands are cut off.
+// Both are needed: `plugin update` alone does not refresh a third-party marketplace.
+export const updateText = (name: string, latest: string) =>
+  `有新版本 ${latest}：claude plugin marketplace update ${MARKETPLACE} && claude plugin update ${name}@${MARKETPLACE}`
 
 export async function checkForUpdate($: EngineInterface): Promise<void> {
   if (await $.env.get('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC')) return
@@ -64,5 +66,5 @@ export async function checkForUpdate($: EngineInterface): Promise<void> {
   const latest = r.ok ? versionOf(r.text) : undefined
   if (latest === undefined || !isNewer(latest, current) || (await $.store.get(TOLD_KEY)) === latest) return
   await $.store.set(TOLD_KEY, latest)
-  $.ui.toast(updateText(name, latest, current), { timeoutMs: 15_000 })
+  $.ui.toast(updateText(name, latest), { timeoutMs: 15_000 })
 }

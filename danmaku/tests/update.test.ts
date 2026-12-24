@@ -64,11 +64,23 @@ test('versions are compared as numbers', () => {
   expect(latestUrl(NAME)).toBe(LATEST_URL)
 })
 
+test('the mention fits the three lines a toast shows', () => {
+  const lines: string[] = []
+  // Broken at spaces, as the toast does; a Chinese character takes two columns.
+  const width = (t: string) => [...t].reduce((n, c) => n + (c > '\u2e7f' ? 2 : 1), 0)
+  for (const word of updateText(NAME, '10.10.10').split(' ')) {
+    const last = lines.at(-1)
+    if (last !== undefined && width(`${last} ${word}`) <= 38) lines[lines.length - 1] = `${last} ${word}`
+    else lines.push(word)
+  }
+  expect(lines.length).toBeLessThanOrEqual(3)
+})
+
 test('a newer version on GitHub is mentioned, and GitHub is not asked again that day', async ($, on) => {
   const w = world(on, {})
   await start($, w)
   expect(w.fetched).toEqual([LATEST_URL])
-  expect(w.toasts).toEqual([updateText(NAME, '0.4.0', '0.3.1')])
+  expect(w.toasts).toEqual([updateText(NAME, '0.4.0')])
   expect(w.toasts[0]).toContain(`claude plugin update ${NAME}@kadaliao`)
   await start($, w)
   expect(w.fetched).toHaveLength(1)
@@ -85,7 +97,7 @@ test('a day later GitHub is asked again, and a version already mentioned is not 
 test('a version newer than the one mentioned is mentioned', async ($, on) => {
   const w = world(on, { github: '0.4.1', stored: { ...CHECKED_YESTERDAY, 'update:told': '0.4.0' } })
   await start($, w)
-  expect(w.toasts).toEqual([updateText(NAME, '0.4.1', '0.3.1')])
+  expect(w.toasts).toEqual([updateText(NAME, '0.4.1')])
 })
 
 test('nothing is said when the installed version is the latest or newer', async ($, on) => {
