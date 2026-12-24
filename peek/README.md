@@ -2,6 +2,23 @@
 
 English | [简体中文](README.zh-CN.md)
 
+> [!WARNING]
+> **Deprecated.** Claude Code draws image thumbnails itself in fullscreen rendering
+> (`/tui fullscreen`): in Ghostty and kitty since 2.1.353, in iTerm2 3.7.9 or later since 2.1.354.
+> They cover what peek does (Reads, folded Reads, screenshots from MCP tools, pasted pictures) and
+> WebP too, and a click enlarges them. With both on, every picture is drawn twice, so uninstall peek:
+>
+> ```bash
+> claude plugin uninstall peek@kadaliao
+> ```
+>
+> peek is still of use where Claude Code draws no thumbnails: outside fullscreen, in tmux inside
+> iTerm2, in iTerm2 3.5 to 3.7.8, and on third-party providers (Bedrock, Vertex and the like). It
+> stays installable for those, and gets fixes for serious problems only.
+>
+> In herdr, Claude Code's thumbnails are drawn at once, and herdr (0.9.5) lags while a picture is on
+> screen (see [herdr](#herdr)). `CLAUDE_CODE_IMAGE_THUMBNAILS=0` turns them off.
+
 See the pictures Claude looks at. When Claude reads an image file, or takes a screenshot (Claude
 in Chrome, the built-in browser, computer use, any MCP tool that returns a picture), the picture
 is drawn under that row of the conversation, so you see what Claude sees instead of a line that
@@ -104,6 +121,9 @@ So in herdr (peek reads `HERDR_ENV`) pictures wait for you: under the row a line
 `[图片 name size]`, and in fullscreen 显示 under it draws the picture large and 隐藏 takes it away;
 outside fullscreen ctrl+o draws it. Once it is gone, herdr runs smoothly again. Set the `herdr`
 option to `always` to draw them as anywhere else.
+
+peek's click only holds back its own pictures: set `CLAUDE_CODE_IMAGE_THUMBNAILS=0` in herdr as
+well, or Claude Code draws its thumbnails there all the same.
 
 ## Options
 

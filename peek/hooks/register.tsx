@@ -7,6 +7,7 @@ import type { Found, ToolUse } from './collect'
 import { canWrite, fileOf, removeFiles, sweepFiles } from './disk'
 import { draw, fit, forget, forgetAll } from './picture'
 import type { Drawn } from './picture'
+import { sayRetired } from './retired'
 import { checkForUpdate } from './update'
 
 // How many pictures' bytes the session keeps; an older row says it let go.
@@ -437,6 +438,7 @@ export const register: Register = (on, options) => {
     if (e.surface !== 'terminal' || e.props.isRunning || e.props.isErrored) return next(e)
     const shown = await shownFor($, e.props.tool_use_id, e.props.tool, e.props.output)
     if (shown.length === 0) return next(e)
+    void sayRetired($, e.viewport).catch(() => {})
     return under($, e, $.ui.resolve(e), await next(e), shown, INDENT, e.props.isExpanded, isLarge, isClick)
   })
 
@@ -445,6 +447,7 @@ export const register: Register = (on, options) => {
     if (e.surface !== 'terminal') return next(e)
     const shown = await pastedFor($, e.requestId, e.props.text)
     if (shown.length === 0) return next(e)
+    void sayRetired($, e.viewport).catch(() => {})
     return under($, e, $.ui.resolve(e), await next(e), shown, PROMPT_INDENT, e.props.isExpanded, isLarge, isClick)
   })
 
@@ -457,6 +460,7 @@ export const register: Register = (on, options) => {
       shown.push(...(await shownFor($, c.tool_use_id, c.tool, c.output)))
     }
     if (shown.length === 0) return next(e)
+    void sayRetired($, e.viewport).catch(() => {})
     const p = await read($, probeState)
     const els = $.ui.resolve(e)
     const hint = hintOf(els, e.requestId, p)

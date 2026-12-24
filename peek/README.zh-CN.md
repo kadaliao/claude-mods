@@ -2,6 +2,17 @@
 
 [English](README.md) | 简体中文
 
+> [!WARNING]
+> **已废弃。** Claude Code 在全屏模式（`/tui fullscreen`）下已经自带图片缩略图：Ghostty 和 kitty 从 2.1.353 起，iTerm2 3.7.9 及以上从 2.1.354 起。peek 画的那些图它都画（Read、折叠成一行的多次 Read、MCP 工具的截图、粘贴的图），还支持 WebP，点一下就能放大。两个都开着，每张图会画两遍，所以请卸载 peek：
+>
+> ```bash
+> claude plugin uninstall peek@kadaliao
+> ```
+>
+> Claude Code 不画缩略图的地方，peek 仍然有用：非全屏模式、iTerm2 里的 tmux、iTerm2 3.5 到 3.7.8，以及 Bedrock、Vertex 等第三方渠道。为了这些情况，peek 仍可安装，但只修严重问题。
+>
+> 在 herdr 里，Claude Code 自带的缩略图会直接画出来，而 herdr（0.9.5）只要显示着图就会卡（见 [herdr](#herdr)）。设 `CLAUDE_CODE_IMAGE_THUMBNAILS=0` 可以关掉。
+
 看到 Claude 看到的图。Claude 读图片文件、截图（Claude in Chrome、内置浏览器、computer use，以及任何返回图片的 MCP 工具）时，图直接画在对话里那一行下面，不再只是一行 `Read image (142KB)`。你粘贴进消息的图也一样，画在你那条消息下面。
 
 ```
@@ -72,6 +83,8 @@ claude plugin update peek@kadaliao
 ### herdr
 
 herdr（0.9.5）有个问题：窗格里只要显示着一张图，herdr 里打字、滚动、动画就都变得很卡，同样的会话直接在 Ghostty 里却不卡。所以在 herdr 里（peek 从 `HERDR_ENV` 看出来），图默认不直接画：那一行下面只写 `[图片 文件名 尺寸]`，全屏模式下点「显示」才画大图，点「隐藏」收起；非全屏时按 ctrl+o 看。图收起后 herdr 就不卡了。想照常画，把选项 `herdr` 设成 `always`。
+
+peek 的「点了才画」只管它自己画的图。在 herdr 里还要设 `CLAUDE_CODE_IMAGE_THUMBNAILS=0`，否则 Claude Code 自带的缩略图照样会画。
 
 ## 选项
 
